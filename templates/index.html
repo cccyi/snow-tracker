@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>体重管理工具</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        .rules {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        .rules li { margin: 8px 0; color: #555; }
+        .form-row {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .form-group {
+            flex: 1;
+            min-width: 200px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 15px;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        .users-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+        }
+        .user-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        .user-card h3 {
+            font-size: 1.4em;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .user-card.axue h3 { color: #e91e63; }
+        .user-card.shitou h3 { color: #2196f3; }
+        .current-weight {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .current-weight span { font-size: 0.5em; color: #999; }
+        .records-list {
+            max-height: 250px;
+            overflow-y: auto;
+            border-top: 1px solid #eee;
+            margin-top: 15px;
+        }
+        .record-item {
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .record-item:last-child { border-bottom: none; }
+        .record-weight { font-weight: bold; font-size: 1.1em; }
+        .record-date { color: #999; font-size: 0.9em; }
+        .record-change {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: bold;
+        }
+        .record-change.down { background: #e8f5e9; color: #2e7d32; }
+        .record-change.up { background: #ffebee; color: #c62828; }
+        .record-change.same { background: #f5f5f5; color: #666; }
+        .summary-box {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .summary-box h3 { color: #333; margin-bottom: 15px; }
+        .summary-amount {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #c62828;
+        }
+        .summary-amount.positive { color: #2e7d32; }
+        .settlements-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .settlement-item {
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .settlement-info { flex: 1; }
+        .settlement-amount {
+            font-weight: bold;
+            font-size: 1.2em;
+            color: #2e7d32;
+        }
+        .flash-message {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+        .flash-message.success { background: #e8f5e9; color: #2e7d32; }
+        .flash-message.warning { background: #fff3e0; color: #e65100; }
+        .flash-message.error { background: #ffebee; color: #c62828; }
+        .flash-message.info { background: #e3f2fd; color: #1565c0; }
+        .record-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .btn-small {
+            background: #e0e0e0;
+            color: #333;
+            border: none;
+            padding: 4px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .btn-small:hover { background: #d0d0d0; }
+        .btn-small.delete { background: #ffebee; color: #c62828; }
+        .btn-small.delete:hover { background: #ffcdd2; }
+        .btn-small.edit { background: #e3f2fd; color: #1565c0; }
+        .btn-small.edit:hover { background: #bbdefb; }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 400px;
+            width: 90%;
+        }
+        .modal-content h3 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+        .modal-content .form-group { margin-bottom: 15px; }
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+        .btn-cancel {
+            background: #e0e0e0;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>体重管理工具</h1>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash-message {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- 规则说明 -->
+        <div class="card">
+            <h2>游戏规则</h2>
+            <ul class="rules">
+                <li>阿雪每减重 1kg，获得 200 元（由石头支付）</li>
+                <li>石头每减重 1kg，获得 100 元（由阿雪支付）</li>
+                <li>增重则反向支付（减重奖励变为增重惩罚）</li>
+            </ul>
+        </div>
+
+        {% if not initialized %}
+        <!-- 初始化表单 -->
+        <div class="card">
+            <h2>初始化体重</h2>
+            <form method="POST">
+                <input type="hidden" name="action" value="init">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>阿雪初始体重</label>
+                        <input type="number" name="axue_weight" step="0.01" required placeholder="">
+                    </div>
+                    <div class="form-group">
+                        <label>石头初始体重</label>
+                        <input type="number" name="shitou_weight" step="0.01" required placeholder="">
+                    </div>
+                    <div class="form-group">
+                        <label>记录日期（可选）</label>
+                        <input type="date" name="record_time">
+                    </div>
+                </div>
+                <button type="submit" class="btn">记录初始体重</button>
+            </form>
+        </div>
+        {% else %}
+
+        <!-- 记录新体重 -->
+        <div class="card">
+            <h2>记录新体重</h2>
+            <form method="POST">
+                <input type="hidden" name="action" value="record">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>阿雪体重</label>
+                        <input type="number" name="axue_weight" step="0.01" placeholder="留空则不记录">
+                    </div>
+                    <div class="form-group">
+                        <label>石头体重</label>
+                        <input type="number" name="shitou_weight" step="0.01" placeholder="留空则不记录">
+                    </div>
+                    <div class="form-group">
+                        <label>记录日期</label>
+                        <input type="date" name="record_time" value="{{ default_date if default_date else '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label>备注（可选）</label>
+                        <input type="text" name="note" placeholder="">
+                    </div>
+                </div>
+                <button type="submit" class="btn">记录体重</button>
+            </form>
+        </div>
+
+        <!-- 本次收支汇总 -->
+        {% if current_settlement %}
+        <div class="card">
+            <h2>本次收支汇总</h2>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                <div style="background: #fce4ec; padding: 15px; border-radius: 10px;">
+                    <strong style="color: #e91e63;">阿雪</strong>
+                    {% if axue_last_change != 0 %}
+                        <div style="margin-top: 8px;">
+                            体重变化：
+                            {% if axue_last_change < 0 %}
+                                <span style="color: #2e7d32; font-weight: bold;">{{ axue_last_change|round(2) }} kg（减重）</span>
+                            {% else %}
+                                <span style="color: #c62828; font-weight: bold;">+{{ axue_last_change|round(2) }} kg（增重）</span>
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        <div style="margin-top: 8px; color: #999;">体重无变化</div>
+                    {% endif %}
+                </div>
+                <div style="background: #e3f2fd; padding: 15px; border-radius: 10px;">
+                    <strong style="color: #2196f3;">石头</strong>
+                    {% if shitou_last_change != 0 %}
+                        <div style="margin-top: 8px;">
+                            体重变化：
+                            {% if shitou_last_change < 0 %}
+                                <span style="color: #2e7d32; font-weight: bold;">{{ shitou_last_change|round(2) }} kg（减重）</span>
+                            {% else %}
+                                <span style="color: #c62828; font-weight: bold;">+{{ shitou_last_change|round(2) }} kg（增重）</span>
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        <div style="margin-top: 8px; color: #999;">体重无变化</div>
+                    {% endif %}
+                </div>
+            </div>
+            <div style="background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%); padding: 20px; border-radius: 10px; text-align: center;">
+                <div style="font-size: 1.2em; color: #333;">
+                    <strong>{{ current_settlement[0] }}</strong>
+                    需要支付给
+                    <strong>{{ current_settlement[1] }}</strong>
+                </div>
+                <div style="font-size: 2em; font-weight: bold; color: #c62828; margin-top: 10px;">
+                    {{ current_settlement[2]|round(2) }} 元
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 用户数据展示 -->
+        <div class="users-grid">
+            <div class="user-card axue">
+                <h3>阿雪</h3>
+                <p style="color: #999; margin-bottom: 10px;">减重 1kg 获得 200 元</p>
+                {% if axue_records %}
+                    <div class="current-weight">
+                        {{ axue_records[0].weight }}<span>kg</span>
+                    </div>
+                    {% if axue_total_change != 0 %}
+                    <div style="margin-bottom: 10px; font-weight: bold;">
+                        累计变化：
+                        {% if axue_total_change < 0 %}
+                            <span style="color: #2e7d32;">{{ axue_total_change|round(2) }} kg（减重）</span>
+                        {% else %}
+                            <span style="color: #c62828;">+{{ axue_total_change|round(2) }} kg（增重）</span>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    <div class="records-list">
+                        {% for record in axue_records %}
+                        <div class="record-item">
+                            <div style="flex: 1;">
+                                <div class="record-weight">{{ record.weight }} kg</div>
+                                <div class="record-date">{{ record.timestamp.strftime('%Y-%m-%d') }}</div>
+                                {% if record.note %}<div style="color: #999; font-size: 0.85em;">{{ record.note }}</div>{% endif %}
+                            </div>
+                            <div class="record-actions">
+                                {% if loop.index < axue_records|length %}
+                                    {% set change = record.weight - axue_records[loop.index].weight %}
+                                    {% if change < 0 %}
+                                        <span class="record-change down">{{ change|round(2) }} kg</span>
+                                    {% elif change > 0 %}
+                                        <span class="record-change up">+{{ change|round(2) }} kg</span>
+                                    {% else %}
+                                        <span class="record-change same">0 kg</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="record-change same">初始</span>
+                                {% endif %}
+                                <button class="btn-small edit" onclick="openEditModal({{ record.id }}, '{{ record.weight }}', '{{ record.timestamp.strftime('%Y-%m-%d') }}', '{{ record.note or '' }}', '阿雪')">编辑</button>
+                                <form method="POST" action="/delete/{{ record.id }}" style="display:inline;" onsubmit="return confirm('确定删除此记录？');">
+                                    <button type="submit" class="btn-small delete">删除</button>
+                                </form>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="user-card shitou">
+                <h3>石头</h3>
+                <p style="color: #999; margin-bottom: 10px;">减重 1kg 获得 100 元</p>
+                {% if shitou_records %}
+                    <div class="current-weight">
+                        {{ shitou_records[0].weight }}<span>kg</span>
+                    </div>
+                    {% if shitou_total_change != 0 %}
+                    <div style="margin-bottom: 10px; font-weight: bold;">
+                        累计变化：
+                        {% if shitou_total_change < 0 %}
+                            <span style="color: #2e7d32;">{{ shitou_total_change|round(2) }} kg（减重）</span>
+                        {% else %}
+                            <span style="color: #c62828;">+{{ shitou_total_change|round(2) }} kg（增重）</span>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    <div class="records-list">
+                        {% for record in shitou_records %}
+                        <div class="record-item">
+                            <div style="flex: 1;">
+                                <div class="record-weight">{{ record.weight }} kg</div>
+                                <div class="record-date">{{ record.timestamp.strftime('%Y-%m-%d') }}</div>
+                                {% if record.note %}<div style="color: #999; font-size: 0.85em;">{{ record.note }}</div>{% endif %}
+                            </div>
+                            <div class="record-actions">
+                                {% if loop.index < shitou_records|length %}
+                                    {% set change = record.weight - shitou_records[loop.index].weight %}
+                                    {% if change < 0 %}
+                                        <span class="record-change down">{{ change|round(2) }} kg</span>
+                                    {% elif change > 0 %}
+                                        <span class="record-change up">+{{ change|round(2) }} kg</span>
+                                    {% else %}
+                                        <span class="record-change same">0 kg</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="record-change same">初始</span>
+                                {% endif %}
+                                <button class="btn-small edit" onclick="openEditModal({{ record.id }}, '{{ record.weight }}', '{{ record.timestamp.strftime('%Y-%m-%d') }}', '{{ record.note or '' }}', '石头')">编辑</button>
+                                <form method="POST" action="/delete/{{ record.id }}" style="display:inline;" onsubmit="return confirm('确定删除此记录？');">
+                                    <button type="submit" class="btn-small delete">删除</button>
+                                </form>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 累计结算汇总 -->
+        <div class="card">
+            <h2>累计余额汇总</h2>
+            <div class="users-grid">
+                <!-- 阿雪余额 -->
+                <div class="summary-box" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                    <h3 style="color: white;">阿雪</h3>
+                    <div class="summary-amount {{ 'positive' if axue_balance >= 0 else '' }}" style="color: white;">
+                        {{ '+' if axue_balance >= 0 else '' }}{{ axue_balance|round(2) }} 元
+                    </div>
+                    <p style="color: rgba(255,255,255,0.9); margin-top: 10px;">
+                        总收入: {{ total_axue_income|round(2) }} 元 / 总支出: {{ total_axue_expense|round(2) }} 元
+                    </p>
+                </div>
+                <!-- 石头余额 -->
+                <div class="summary-box" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                    <h3 style="color: white;">石头</h3>
+                    <div class="summary-amount {{ 'positive' if shitou_balance >= 0 else '' }}" style="color: white;">
+                        {{ '+' if shitou_balance >= 0 else '' }}{{ shitou_balance|round(2) }} 元
+                    </div>
+                    <p style="color: rgba(255,255,255,0.9); margin-top: 10px;">
+                        总收入: {{ total_shitou_income|round(2) }} 元 / 总支出: {{ total_shitou_expense|round(2) }} 元
+                    </p>
+                </div>
+            </div>
+
+            {% if settlements %}
+            <h3 style="margin: 20px 0 15px; color: #333;">结算记录明细</h3>
+            <div class="settlements-list">
+                {% for s in settlements %}
+                <div class="settlement-item">
+                    <div class="settlement-info">
+                        <div><strong>{{ s.from_user.name }}</strong> → <strong>{{ s.to_user.name }}</strong></div>
+                        <div style="color: #999; font-size: 0.9em;">{{ s.timestamp.strftime('%Y-%m-%d') }}</div>
+                        {% if s.axue_weight_change %}
+                            <div style="color: #e91e63; font-size: 0.85em;">阿雪体重变化: {{ s.axue_weight_change|round(2) }} kg</div>
+                        {% endif %}
+                        {% if s.shitou_weight_change %}
+                            <div style="color: #2196f3; font-size: 0.85em;">石头体重变化: {{ s.shitou_weight_change|round(2) }} kg</div>
+                        {% endif %}
+                    </div>
+                    <div class="settlement-amount">{{ s.amount|round(2) }} 元</div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+
+        {% endif %}
+    </div>
+
+    <!-- 编辑模态框 -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <h3>编辑记录 - <span id="editUserName"></span></h3>
+            <form method="POST" id="editForm">
+                <div class="form-group">
+                    <label>体重</label>
+                    <input type="number" id="editWeight" name="weight" step="0.01" required>
+                </div>
+                <div class="form-group">
+                    <label>记录日期</label>
+                    <input type="date" id="editTime" name="record_time">
+                </div>
+                <div class="form-group">
+                    <label>备注</label>
+                    <input type="text" id="editNote" name="note">
+                </div>
+                <div class="modal-buttons">
+                    <button type="button" class="btn btn-cancel" onclick="closeEditModal()">取消</button>
+                    <button type="submit" class="btn">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openEditModal(id, weight, time, note, userName) {
+            document.getElementById('editForm').action = '/edit/' + id;
+            document.getElementById('editWeight').value = weight;
+            document.getElementById('editTime').value = time;
+            document.getElementById('editNote').value = note;
+            document.getElementById('editUserName').textContent = userName;
+            document.getElementById('editModal').classList.add('active');
+        }
+
+        function closeEditModal() {
+            document.getElementById('editModal').classList.remove('active');
+        }
+
+        document.getElementById('editModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeEditModal();
+            }
+        });
+    </script>
+</body>
+</html>
